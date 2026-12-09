@@ -24,7 +24,12 @@ let sel = null;
 let needsRender = false;
 let empty = false;
 
-const months = () => mesiPiano(state.piano);
+// I mesi arrivano almeno fino all'ultimo mese con dati (es. una spesa messa più avanti nel futuro).
+const months = () => {
+  const ms = mesiPiano(state.piano);
+  const ultimo = Object.keys(state.mesi || {}).filter((k) => /^\d{4}-\d{2}$/.test(k)).sort().pop();
+  return ultimo && ms.length && ultimo > ms[ms.length - 1] ? monthRange(ms[0], ultimo) : ms;
+};
 let depAnno = null; // anno mostrato nella tabella del conto deposito
 
 /** Mese da aprire: quello di oggi se c'è, altrimenti il più vicino. */
@@ -465,7 +470,7 @@ function vociEditor(container, getVoci, change, prefix, { titoloFuori = false, p
     card.appendChild(g);
   });
   const form = document.createElement("form"); form.className = "add"; form.autocomplete = "off";
-  form.innerHTML = `<div class="add-tit">Nuova spesa</div><input class="n" type="text" id="${prefix}a-nome" placeholder="Nome (es. Palestra)" aria-label="Nome della voce"><input type="text" inputmode="decimal" id="${prefix}a-imp" placeholder="0,00" aria-label="Importo mensile">${mese ? `<label class="add-data" for="${prefix}a-data">${icona("calendar", "currentColor", 16)}<span>Data</span><input type="date" id="${prefix}a-data" value="${dataPerMese(mese)}" min="${mese}-01" max="${fineMese(mese)}"></label>` : ""}<div class="add-act"><button class="btn" type="button" data-annulla="1">Annulla</button><button class="btn primary" type="submit">Aggiungi</button></div><div class="cat-pick" role="radiogroup" aria-label="Categoria"></div><div class="err" hidden></div>`;
+  form.innerHTML = `<div class="add-tit">Nuova spesa</div><input class="n" type="text" id="${prefix}a-nome" placeholder="Nome (es. Palestra)" aria-label="Nome della voce"><input type="text" inputmode="decimal" id="${prefix}a-imp" placeholder="0,00" aria-label="Importo mensile">${mese ? `<label class="add-data" for="${prefix}a-data">${icona("calendar", "currentColor", 16)}<span>Data</span><input type="date" id="${prefix}a-data" value="${dataPerMese(mese)}" min="${state.piano.mese_inizio}-01"></label>` : ""}<div class="add-act"><button class="btn" type="button" data-annulla="1">Annulla</button><button class="btn primary" type="submit">Aggiungi</button></div><div class="cat-pick" role="radiogroup" aria-label="Categoria"></div><div class="err" hidden></div>`;
   const pick = form.querySelector(".cat-pick");
   let catScelta = addCat;
   // "Pagata con i buoni pasto": solo per le categorie dove si possono usare
@@ -507,6 +512,14 @@ function vociEditor(container, getVoci, change, prefix, { titoloFuori = false, p
     const cat = catScelta;
     const nid = uid();
     const nuova = { id: nid, nome, importo: round(imp), cat, ...(mese ? { d: dataScelta(form.querySelector('input[type="date"]'), mese) } : {}), ...(perOn ? { da: wPer.da, rate: wPer.rate } : {}), ...(bpOn && catBuoni(state.piano).includes(cat) ? { buoni: true } : {}) };
+    // data in un altro mese: la spesa va in quel mese e si apre quel mese
+    const altroMese = mese && nuova.d.slice(0, 7) !== mese ? nuova.d.slice(0, 7) : null;
+    if (altroMese) {
+      ensureMese(altroMese).voci.push(nuova); saveMese(altroMese);
+      addAperto = null; form.reset(); nuovaRiga = nid; sel = altroMese; render();
+      $("chip-" + altroMese)?.scrollIntoView({ inline: "center", block: "nearest" });
+      return;
+    }
     const aggiungi = (ancheMesi) => {
       change((list) => list.push(nuova));
       if (ancheMesi) mesiPersNelPeriodo(nuova).forEach((id) => { state.mesi[id].voci.push({ ...nuova, id: uid() }); saveMese(id); });
@@ -705,9 +718,8 @@ function sceltaExtraDep(id, m, ex) {
   return box;
 }
 
-const fineMese = (mese) => mese + "-" + String(new Date(Number(mese.slice(0, 4)), Number(mese.slice(5)), 0).getDate()).padStart(2, "0");
 /** Data scelta nel modulo "Nuova spesa" (dentro il mese), se no quella di base. */
-const dataScelta = (inp, mese) => { const d = inp && inp.value; return d && d.slice(0, 7) === mese ? d : dataPerMese(mese); };
+const dataScelta = (inp, mese) => { const d = inp && inp.value; return /^\d{4}-\d{2}-\d{2}$/.test(d || "") && d.slice(0, 7) >= state.piano.mese_inizio ? d : dataPerMese(mese); };
 /** Data di una spesa nuova: oggi se il mese è quello in corso, se no il primo del mese. */
 function dataPerMese(mese) {
   const o = new Date(), oggi = `${o.getFullYear()}-${String(o.getMonth() + 1).padStart(2, "0")}-${String(o.getDate()).padStart(2, "0")}`;
