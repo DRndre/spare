@@ -168,6 +168,7 @@ Su Supabase *Site URL* e *Redirect URLs* devono contenere `https://drndre.github
 - Titolo della scheda del browser: "Spare | Mesi", "Spare | Deposito" (o "Risparmi"), "Spare | Modello" dentro l'app;
   slogan **"Spare | Quanto ti resta?"** per accesso, benvenuto e anteprima del link (tag og: in `index.html`,
   immagine `icons/anteprima.png` 1200×630).
+- **Schermo nero all'avvio**: in `index.html` uno script controlla dopo 12 secondi se accesso e app sono ancora nascosti (Supabase che non risponde, progetto in pausa, errore JS) e mostra "Non riesco ad aprire Spare" con il dettaglio dell'errore e "Riprova". Successo a dicembre 2026: progetto Supabase gratuito messo in pausa.
 - `supabase/schema.sql` — schema completo, rieseguibile (contiene anche gli `alter table` successivi).
 
 ## Modello dei dati

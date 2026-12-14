@@ -36,6 +36,22 @@
 </head>
 <body>
   <div id="auth" hidden></div>
+  <script>
+    // Se dopo 12 secondi la pagina è ancora vuota (dati non raggiungibili o errore), lo dico invece di lasciare lo schermo nero
+    (function () {
+      var errore = "";
+      window.addEventListener("error", function (e) { errore = errore || (e.message || "errore"); });
+      window.addEventListener("unhandledrejection", function (e) { errore = errore || String((e.reason && e.reason.message) || e.reason || "errore"); });
+      setTimeout(function () {
+        var a = document.getElementById("auth"), app = document.getElementById("app");
+        if (!a.hidden || !app.hidden) return;
+        a.hidden = false;
+        a.innerHTML = '<div class="auth-card"><h2>Non riesco ad aprire Spare</h2><p>Non arriva risposta dal servizio dove sono salvati i tuoi dati (Supabase). Controlla la connessione; se succede ancora, il progetto su Supabase potrebbe essere in pausa.</p>'
+          + (errore ? '<p class="hint">Dettaglio: ' + errore.replace(/[<>&]/g, "") + '</p>' : "")
+          + '<button class="btn primary" type="button" onclick="location.reload()">Riprova</button></div>';
+      }, 12000);
+    })();
+  </script>
 
   <div class="wrap" id="app" hidden>
     <header class="top">
